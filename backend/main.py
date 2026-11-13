@@ -19,7 +19,8 @@ app.add_middleware(
 )
 
 # Configuration
-MODEL_PATH = r'C:\Users\admin\kenya_maize_yield_model.pkl'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.environ.get("MODEL_PATH", os.path.join(BASE_DIR, 'kenya_maize_yield_model.pkl'))
 
 # Load model
 try:

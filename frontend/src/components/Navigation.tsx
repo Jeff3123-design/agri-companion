@@ -60,7 +60,10 @@ export const Navigation = () => {
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 bg-card border-b border-border z-50">
+    <nav 
+      className="fixed top-0 left-0 right-0 bg-card border-b border-border z-50"
+      style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+    >
       <div className="container mx-auto px-4">
         {/* Top Bar */}
         <div className="flex justify-between items-center py-3">
@@ -126,6 +129,10 @@ export const Navigation = () => {
           "transform transition-transform duration-300",
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
+        style={{ 
+          paddingTop: "env(safe-area-inset-top, 0px)",
+          paddingBottom: "env(safe-area-inset-bottom, 0px)"
+        }}
       >
         {/* Close Button */}
         <div className="flex items-center justify-between py-4 px-4 border-b border-border">

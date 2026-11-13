@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, Bell, Plus, Trash2, User, Ruler, Phone, Save, Loader2, LogOut, Calendar, AlertTriangle, Leaf } from "lucide-react";
+import { MapPin, Bell, Plus, Trash2, User, Ruler, Phone, Save, Loader2, LogOut, Calendar, AlertTriangle, Leaf, Server, Wifi, CheckCircle2, XCircle } from "lucide-react";
+import { backendConfig } from "@/config/backend";
+import { testConnection } from "@/services/yieldApi";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +26,9 @@ const Settings = () => {
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [backendUrl, setBackendUrl] = useState(backendConfig.apiUrl);
+  const [testingBackend, setTestingBackend] = useState(false);
+  const [backendStatus, setBackendStatus] = useState<"idle" | "connected" | "failed">("idle");
   const [profile, setProfile] = useState({
     full_name: "",
     farm_location: "",
@@ -149,6 +154,32 @@ const Settings = () => {
       customReminders: preferences.customReminders.filter(r => r.id !== id),
     });
     toast.success("Reminder deleted");
+  };
+
+  const handleSaveBackendUrl = () => {
+    backendConfig.setApiUrl(backendUrl);
+    toast.success("Backend URL saved: " + backendUrl);
+  };
+
+  const handleTestBackend = async () => {
+    setTestingBackend(true);
+    setBackendStatus("idle");
+    try {
+      backendConfig.setApiUrl(backendUrl);
+      const res = await testConnection();
+      if (res.connected) {
+        setBackendStatus("connected");
+        toast.success("Connected to FarmBuddy AI backend!");
+      } else {
+        setBackendStatus("failed");
+        toast.error(res.error || "Could not connect to backend");
+      }
+    } catch (err: any) {
+      setBackendStatus("failed");
+      toast.error(err.message || "Failed to reach backend");
+    } finally {
+      setTestingBackend(false);
+    }
   };
 
   const handleSignOut = async () => {
@@ -509,6 +540,70 @@ const Settings = () => {
 
           {/* Account Tab */}
           <TabsContent value="account" className="space-y-6">
+            {/* AI Backend & Mobile Network Configuration */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Server className="h-5 w-5 text-primary" />
+                  AI & ML Backend Connection
+                </CardTitle>
+                <CardDescription>
+                  Configure server IP for Yield Predictions and AI models (especially for Android emulator or physical device).
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="backendUrl">Backend API URL</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="backendUrl"
+                      value={backendUrl}
+                      onChange={(e) => setBackendUrl(e.target.value)}
+                      placeholder="http://10.0.2.2:8000 or http://192.168.x.x:8000"
+                      className="font-mono text-sm"
+                    />
+                    <Button variant="secondary" onClick={handleSaveBackendUrl}>
+                      Save
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground space-y-1">
+                    <span>• <strong>Android Emulator:</strong> <code className="bg-muted px-1 rounded">http://10.0.2.2:8000</code></span><br />
+                    <span>• <strong>Physical Phone (Wi-Fi):</strong> <code className="bg-muted px-1 rounded">http://&lt;PC-LAN-IP&gt;:8000</code></span><br />
+                    <span>• <strong>Web Browser:</strong> <code className="bg-muted px-1 rounded">http://localhost:8000</code></span>
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <Button 
+                    onClick={handleTestBackend} 
+                    disabled={testingBackend}
+                    variant="outline"
+                    className="flex items-center gap-2"
+                  >
+                    {testingBackend ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Wifi className="h-4 w-4" />
+                    )}
+                    Test Connection
+                  </Button>
+
+                  {backendStatus === "connected" && (
+                    <Badge variant="outline" className="text-emerald-600 bg-emerald-500/10 border-emerald-500/30 flex items-center gap-1.5 py-1 px-2.5">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      Connected
+                    </Badge>
+                  )}
+                  {backendStatus === "failed" && (
+                    <Badge variant="outline" className="text-destructive bg-destructive/10 border-destructive/30 flex items-center gap-1.5 py-1 px-2.5">
+                      <XCircle className="h-4 w-4 text-destructive" />
+                      Unreachable
+                    </Badge>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle>Account Actions</CardTitle>

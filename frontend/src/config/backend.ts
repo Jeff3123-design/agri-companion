@@ -9,7 +9,41 @@
  * - POST /yield/predict (body: GatheredData object)
  */
 
+import { Capacitor } from "@capacitor/core";
+
+/**
+ * Backend Configuration
+ * 
+ * Auto-detects Android environment:
+ * - In Android emulator/device: defaults to http://10.0.2.2:8000 or custom stored IP
+ * - In web browser: defaults to http://localhost:8000 or VITE_API_URL
+ */
+
+const getInitialApiUrl = (): string => {
+  if (typeof window !== "undefined") {
+    const savedUrl = localStorage.getItem("farmbuddy_backend_url");
+    if (savedUrl) return savedUrl;
+  }
+
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL;
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    return "http://10.0.2.2:8000";
+  }
+
+  return "http://localhost:8000";
+};
+
 export const backendConfig = {
-  apiUrl: "http://localhost:8000", // Change this to your actual backend URL (use localhost for dev, or ngrok URL for testing)
-  apiKey: "0ee907c39b7944f7b15135759250412", // Your API key
+  get apiUrl() {
+    return getInitialApiUrl();
+  },
+  apiKey: "0ee907c39b7944f7b15135759250412",
+  setApiUrl: (newUrl: string) => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("farmbuddy_backend_url", newUrl);
+    }
+  }
 };

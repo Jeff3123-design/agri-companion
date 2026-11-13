@@ -2,7 +2,10 @@ import { Sprout } from "lucide-react";
 
 export const Footer = () => {
   return (
-    <footer className="border-t border-border bg-card py-6 mt-auto">
+    <footer 
+      className="border-t border-border bg-card py-6 mt-auto"
+      style={{ paddingBottom: "max(1.5rem, calc(1.5rem + env(safe-area-inset-bottom, 0px)))" }}
+    >
       <div className="container mx-auto px-4">
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 text-muted-foreground">
           <div className="flex items-center gap-2">
