@@ -209,7 +209,7 @@ export const PermissionPrompt = () => {
               className="flex-1"
               onClick={handleDismiss}
             >
-              Maybe Later
+              Maybe Later  
             </Button>
             <Button
               className="flex-1"

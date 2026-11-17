@@ -16,7 +16,7 @@ export const Footer = () => {
           </div>
           <span className="hidden sm:inline">•</span>
           <p className="text-sm">
-            © {new Date().getFullYear()} Kedu Softwares. All rights reserved.
+            © {new Date().getFullYear()} JM Softwares Limited. All rights reserved.
           </p>
         </div>
       </div>
