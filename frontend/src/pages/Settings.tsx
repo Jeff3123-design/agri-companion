@@ -194,23 +194,10 @@ const Settings = () => {
 
   const [marketingConsent, setMarketingConsentState] = useState<MarketingConsent | null>(getMarketingConsent());
 
-  useEffect(() => {
-    const fetchMarketingConsent = async () => {
-      const consent = await getMarketingConsent();
-      setMarketingConsentState(consent);
-    };
-
-    fetchMarketingConsent();
-  }, []);
-
-  const handleMarketingConsentChange = async (enabled: boolean) => {
-    if (!marketingConsent) return;
-
-    const updatedConsent = { ...marketingConsent, enabled };
-    setMarketingConsentState(updatedConsent);
-
-    await setMarketingConsent(updatedConsent);
-    toast.success(`Marketing notifications ${enabled ? "enabled" : "disabled"}.`);
+  const handleMarketingConsent = (consent: MarketingConsent) => {
+    setMarketingConsent(consent);
+    setMarketingConsentState(consent);
+    toast.success(consent === "accepted" ? "Marketing measurement enabled." : "Marketing measurement disabled.");
   };
 
   if (loading) {
