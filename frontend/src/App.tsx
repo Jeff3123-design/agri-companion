@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
@@ -12,6 +12,8 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { useEffect } from "react";
 import { initializeNotifications } from "@/lib/notifications";
 import { offlineStorage } from "@/lib/offline";
+import { MarketingConsentBanner } from "@/components/MarketingConsentBanner";
+import { initializeMarketingPixels, trackPageView } from "@/lib/marketing";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import Calendar from "./pages/Calendar";
@@ -27,6 +29,7 @@ const queryClient = new QueryClient();
 
 const AppContent = () => {
   const { showOfflineBanner } = useOfflineSync();
+  const location = useLocation();
 
   useEffect(() => {
     // Initialize notifications system
@@ -34,7 +37,14 @@ const AppContent = () => {
     
     // Initialize offline storage
     offlineStorage.init().catch(console.error);
+    
+    // Initialize marketing pixels
+    initializeMarketingPixels();
   }, []);
+
+  useEffect(() => {
+    trackPageView(location.pathname + location.search);
+  }, [location.pathname, location.search]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -56,6 +66,7 @@ const AppContent = () => {
         </Routes>
       </main>
       <Footer />
+      <MarketingConsentBanner />
     </div>
   );
 };

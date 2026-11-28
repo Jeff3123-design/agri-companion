@@ -129,7 +129,7 @@ export const getTasksForStage = (stage: string): string[] => {
       "Maximum water usage period",
       "Scout for corn smut",
       "Avoid any field stress"
-    ],
+    ],  
     R1: [
       "Ensure good pollination conditions",
       "Control silk-feeding insects",

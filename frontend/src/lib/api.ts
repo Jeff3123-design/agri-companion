@@ -78,7 +78,7 @@ export const fetchWeather = async (latitude: number, longitude: number): Promise
     const weatherCode = apiData.current.weather_code;
     const data: WeatherData = {
       temperature: Math.round(apiData.current.temperature_2m),
-      humidity: apiData.current.relative_humidity_2m,
+      humidity: apiData.current.relative_humidity_2m, 
       condition: getWeatherCondition(weatherCode),
       forecast: getForecast(weatherCode),
       location: locationName,

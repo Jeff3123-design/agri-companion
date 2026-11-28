@@ -8,79 +8,79 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 120 15% 97%;
-    --foreground: 140 60% 15%;
+    --background: 38 35% 96%;
+    --foreground: 152 38% 12%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 140 60% 15%;
+    --card: 40 45% 99%;
+    --card-foreground: 152 38% 12%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 140 60% 15%;
+    --popover: 40 45% 99%;
+    --popover-foreground: 152 38% 12%;
 
-    --primary: 135 65% 45%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 153 48% 25%;
+    --primary-foreground: 42 50% 98%;
 
-    --secondary: 30 40% 85%;
-    --secondary-foreground: 30 50% 25%;
+    --secondary: 37 38% 86%;
+    --secondary-foreground: 152 38% 18%;
 
-    --muted: 120 10% 95%;
-    --muted-foreground: 140 20% 45%;
+    --muted: 38 24% 92%;
+    --muted-foreground: 145 12% 43%;
 
-    --accent: 38 90% 55%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 43 62% 52%;
+    --accent-foreground: 152 38% 12%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 4 68% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 120 15% 88%;
-    --input: 120 15% 88%;
-    --ring: 135 65% 45%;
+    --border: 38 22% 86%;
+    --input: 38 22% 86%;
+    --ring: 153 48% 25%;
 
-    --radius: 0.75rem;
+    --radius: 1rem;
 
-    --gradient-farm: linear-gradient(135deg, hsl(135 65% 45%), hsl(140 70% 35%));
-    --gradient-earth: linear-gradient(180deg, hsl(30 40% 85%), hsl(30 50% 75%));
-    --gradient-sky: linear-gradient(180deg, hsl(200 70% 90%), hsl(210 60% 95%));
-    
-    --shadow-card: 0 2px 8px hsla(140 60% 15% / 0.08);
-    --shadow-elevated: 0 8px 24px hsla(140 60% 15% / 0.12);
+    --gradient-farm: linear-gradient(135deg, hsl(153 48% 25%), hsl(158 42% 16%));
+    --gradient-earth: linear-gradient(180deg, hsl(37 38% 88%), hsl(37 30% 78%));
+    --gradient-sky: linear-gradient(180deg, hsl(38 35% 96%), hsl(40 30% 90%));
+
+    --shadow-card: 0 4px 16px hsla(152 38% 12% / 0.07);
+    --shadow-elevated: 0 20px 50px hsla(152 38% 12% / 0.14);
   }
 
   .dark {
-    --background: 140 25% 8%;
-    --foreground: 120 15% 95%;
+    --background: 155 28% 8%;
+    --foreground: 38 30% 94%;
 
-    --card: 140 20% 12%;
-    --card-foreground: 120 15% 95%;
+    --card: 155 24% 11%;
+    --card-foreground: 38 30% 94%;
 
-    --popover: 140 20% 12%;
-    --popover-foreground: 120 15% 95%;
+    --popover: 155 24% 11%;
+    --popover-foreground: 38 30% 94%;
 
-    --primary: 135 65% 55%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 145 48% 52%;
+    --primary-foreground: 155 35% 8%;
 
-    --secondary: 30 30% 20%;
-    --secondary-foreground: 30 40% 90%;
+    --secondary: 38 20% 18%;
+    --secondary-foreground: 38 32% 88%;
 
-    --muted: 140 20% 18%;
-    --muted-foreground: 120 10% 65%;
+    --muted: 155 18% 16%;
+    --muted-foreground: 38 12% 68%;
 
-    --accent: 38 85% 60%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 43 55% 58%;
+    --accent-foreground: 155 35% 8%;
 
-    --destructive: 0 62.8% 50%;
+    --destructive: 4 62% 48%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 140 20% 22%;
-    --input: 140 20% 22%;
-    --ring: 135 65% 55%;
-    
-    --gradient-farm: linear-gradient(135deg, hsl(135 65% 35%), hsl(140 70% 25%));
-    --gradient-earth: linear-gradient(180deg, hsl(30 30% 20%), hsl(30 40% 15%));
-    --gradient-sky: linear-gradient(180deg, hsl(200 40% 15%), hsl(210 35% 20%));
-    
-    --shadow-card: 0 2px 8px hsla(0 0% 0% / 0.3);
-    --shadow-elevated: 0 8px 24px hsla(0 0% 0% / 0.4);
+    --border: 155 16% 20%;
+    --input: 155 16% 20%;
+    --ring: 145 48% 52%;
+
+    --gradient-farm: linear-gradient(135deg, hsl(153 42% 22%), hsl(158 38% 12%));
+    --gradient-earth: linear-gradient(180deg, hsl(38 18% 18%), hsl(38 20% 12%));
+    --gradient-sky: linear-gradient(180deg, hsl(155 28% 10%), hsl(155 22% 14%));
+
+    --shadow-card: 0 4px 16px hsla(0 0% 0% / 0.24);
+    --shadow-elevated: 0 20px 50px hsla(0 0% 0% / 0.36);
   }
 }
 

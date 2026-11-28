@@ -72,7 +72,7 @@ const Calendar = () => {
       </div>
     );
   }
-
+                  
   const currentStage = getGrowthStage(Number(session.accumulated_gdu));
   const nextStage = getNextStage(Number(session.accumulated_gdu));
   const daysSincePlanting = session.planting_date ? getDaysSincePlanting(session.planting_date) : 0;

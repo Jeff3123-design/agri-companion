@@ -41,5 +41,3 @@ export const DayProgress = ({ currentDay, totalDays }: DayProgressProps) => {
         {totalDays - currentDay} days until harvest
       </p>
     </div>
-  );
-};

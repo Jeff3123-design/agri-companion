@@ -57,6 +57,27 @@ def extract_ndvi(ndvi_text):
         return 0.9
     return 0.5
 
+def safe_float(value, default):
+    try:
+        parsed = float(str(value).strip())
+        return parsed if np.isfinite(parsed) else default
+    except (TypeError, ValueError):
+        return default
+
+def safe_farm_size(value):
+    """Extract a numeric farm size from profile text while preserving a safe default."""
+    if value is None:
+        return 2.0
+    text = str(value).strip()
+    for token in text.replace(',', ' ').split():
+        try:
+            parsed = float(token)
+            if np.isfinite(parsed):
+                return parsed
+        except (TypeError, ValueError):
+            continue
+    return 2.0
+
 @app.get("/")
 def root():
     return {"status": "online", "message": "FarmBuddy API"}
@@ -71,12 +92,29 @@ async def debug_received(request: Request):
     body = await request.json()
     return {"received": body}
 
+@app.get("/model/info")
+def model_info():
+    if model_artifacts is None:
+        raise HTTPException(status_code=503, detail="Yield model is not loaded")
+    return {
+        "model_name": model_artifacts.get("model_name", "Unknown"),
+        "performance": model_artifacts.get("performance", {}),
+        "features_used": len(feature_columns),
+        "feature_list": feature_columns,
+        "training_date": model_artifacts.get("training_date", "Unknown"),
+        "n_samples": model_artifacts.get("n_samples", 0),
+        "n_features": len(feature_columns),
+    }
+
 @app.post("/yield/predict")
 async def predict_yield(request: Request):
     """
     Predict maize yield - SIMPLIFIED VERSION
     """
     try:
+        if model_artifacts is None:
+            raise HTTPException(status_code=503, detail="Yield model is not loaded")
+
         # Get raw JSON
         data = await request.json()
         print("="*60)
@@ -95,30 +133,30 @@ async def predict_yield(request: Request):
         county = str(farm_info.get('farmLocation', 'Kisii')).title()
         
         # 2. Farm Size
-        farm_size = float(farm_info.get('farmSize', 2.0))
+        farm_size = safe_farm_size(farm_info.get('farmSize'))
         
         # 3. Temperature
-        temp = float(weather_data.get('temperature', 25))
+        temp = safe_float(weather_data.get('temperature'), 25)
         
         # 4. Humidity
-        humidity = float(weather_data.get('humidity', 60))
+        humidity = safe_float(weather_data.get('humidity'), 60)
         
         # 5. Rainfall (convert to mm)
         rainfall_text = rainfall_data.get('recentRainfall', 'Moderate')
         rainfall_mm = encode_rainfall(rainfall_text)
         
         # 6. Soil pH
-        soil_ph = float(farm_info.get('soilPH', 6.2))
+        soil_ph = safe_float(farm_info.get('soilPH'), 6.2)
         
         # 7. NDVI
         ndvi_text = crop_health.get('ndviEstimate', 'Moderate (0.4-0.6)')
         ndvi = extract_ndvi(ndvi_text)
         
         # 8. GDU
-        gdu = float(session_data.get('accumulatedGdu', 0))
+        gdu = safe_float(session_data.get('accumulatedGdu'), 0)
         
         # 9. Soil Nitrogen (estimated)
-        health_score = float(crop_health.get('healthScore', 50))
+        health_score = safe_float(crop_health.get('healthScore'), 50)
         soil_nitrogen = 0.3 + (health_score / 100) * 0.3 + ndvi * 0.3
         soil_nitrogen = min(0.6, max(0.1, soil_nitrogen))
         

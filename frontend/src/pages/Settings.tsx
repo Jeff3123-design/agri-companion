@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, Bell, Plus, Trash2, User, Ruler, Phone, Save, Loader2, LogOut, Calendar, AlertTriangle, Leaf, Server, Wifi, CheckCircle2, XCircle } from "lucide-react";
+import { MapPin, Bell, Plus, Trash2, User, Ruler, Phone, Save, Loader2, LogOut, Calendar, AlertTriangle, Leaf, Server, Wifi, CheckCircle2, XCircle, ShieldCheck } from "lucide-react";
 import { backendConfig } from "@/config/backend";
 import { testConnection } from "@/services/yieldApi";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +18,7 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { useGDUSession } from "@/hooks/useGDUSession";
 import { CustomReminder } from "@/lib/notifications";
 import { format } from "date-fns";
+import { getMarketingConsent, setMarketingConsent, type MarketingConsent } from "@/lib/marketing";
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -189,6 +190,33 @@ const Settings = () => {
 
   const handleDeleteAccount = async () => {
     toast.error("Account deletion requires contacting support. Please reach out to us.");
+  };
+
+  const [marketingConsent, setMarketingConsentState] = useState<MarketingConsent | null>(getMarketingConsent());
+
+  useEffect(() => {
+    const fetchMarketingConsent = async () => {
+      const consent = await getMarketingConsent();
+      setMarketingConsentState(consent);
+    };
+
+    fetchMarketingConsent();
+  }, []);
+
+  const handleMarketingConsentChange = async (enabled: boolean) => {
+    if (!marketingConsent) return;
+
+    const updatedConsent = { ...marketingConsent, enabled };
+    setMarketingConsentState(updatedConsent);
+
+    await setMarketingConsent(updatedConsent);
+    toast.success(`Marketing notifications ${enabled ? "enabled" : "disabled"}.`);
+  };
+
+  const handleMarketingConsent = (consent: MarketingConsent) => {
+    setMarketingConsent(consent);
+    setMarketingConsentState(consent);
+    toast.success(consent === "accepted" ? "Marketing measurement enabled." : "Marketing measurement disabled.");
   };
 
   if (loading) {
@@ -645,6 +673,38 @@ const Settings = () => {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Marketing Privacy Controls */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5 text-primary" />
+                  Marketing Privacy
+                </CardTitle>
+                <CardDescription>
+                  Choose whether anonymous app usage and campaign measurement can be used to improve marketing and support.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="rounded-lg bg-muted p-3 text-sm">
+                  Current choice: <strong>{marketingConsent === "accepted" ? "Allowed" : marketingConsent === "declined" ? "Declined" : "Not selected"}</strong>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant={marketingConsent === "accepted" ? "default" : "outline"}
+                    onClick={() => handleMarketingConsent("accepted")}
+                  >
+                    Allow
+                  </Button>
+                  <Button
+                    variant={marketingConsent === "declined" ? "secondary" : "outline"}
+                    onClick={() => handleMarketingConsent("declined")}
+                  >
+                    Decline
+                  </Button>
                 </div>
               </CardContent>
             </Card>

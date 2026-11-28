@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fetchWeather, fetch7DayForecast } from "@/lib/api";
 import { predictYield } from "@/services/yieldApi";
-import { YieldPredictionResponse, GatheredData培训机构 } from "@/types/yield";
+import { YieldPredictionResponse, GatheredData } from "@/types/yield";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
@@ -185,36 +185,55 @@ const Yield = () => {
           setUser(currentUser);
         }
 
-        const [sessionResult, profileResult] = await Promise.all([
-          supabase
-            .from("farming_sessions")
-            .select("*")
-            .eq("user_id", user?.id || "")
-            .eq("status", "active")
-            .maybeSingle(),
-          supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", user?.id || "")
-            .maybeSingle()
-        ]);
+        const activeUserId = user?.id;
+        if (!activeUserId) {
+          const { data: { user: currentUser } } = await supabase.auth.getUser();
+          if (!currentUser) throw new Error("Please log in to view predictions");
+          setUser(currentUser);
+          const [sessionResult, profileResult] = await Promise.all([
+            supabase.from("farming_sessions").select("*").eq("user_id", currentUser.id).eq("status", "active").maybeSingle(),
+            supabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle()
+          ]);
 
-        const session = sessionResult.data;
-        const profile = profileResult.data;
+          const session = sessionResult.data;
+          const profile = profileResult.data;
 
-        farmInfo = {
-          farmSize: profile?.farm_size || "Not specified",
-          farmLocation: profile?.farm_location || "Not specified",
-          maizeVariety: MAIZE_VARIETIES.find(v => v.value === maizeVariety)?.label || maizeVariety,
-          soilPH: soilPH,
-        };
+          farmInfo = {
+            farmSize: profile?.farm_size || "Not specified",
+            farmLocation: profile?.farm_location || "Not specified",
+            maizeVariety: MAIZE_VARIETIES.find(v => v.value === maizeVariety)?.label || maizeVariety,
+            soilPH: soilPH,
+          };
 
-        sessionData = {
-          currentDay: session?.current_day || 1,
-          accumulatedGdu: Number(session?.accumulated_gdu) || 0,
-          currentStage: session?.current_stage || "VE",
-          plantingDate: session?.planting_date || null,
-        };
+          sessionData = {
+            currentDay: session?.current_day || 1,
+            accumulatedGdu: Number(session?.accumulated_gdu) || 0,
+            currentStage: session?.current_stage || "VE",
+            plantingDate: session?.planting_date || null,
+          };
+        } else {
+          const [sessionResult, profileResult] = await Promise.all([
+            supabase.from("farming_sessions").select("*").eq("user_id", activeUserId).eq("status", "active").maybeSingle(),
+            supabase.from("profiles").select("*").eq("id", activeUserId).maybeSingle()
+          ]);
+
+          const session = sessionResult.data;
+          const profile = profileResult.data;
+
+          farmInfo = {
+            farmSize: profile?.farm_size || "Not specified",
+            farmLocation: profile?.farm_location || "Not specified",
+            maizeVariety: MAIZE_VARIETIES.find(v => v.value === maizeVariety)?.label || maizeVariety,
+            soilPH: soilPH,
+          };
+
+          sessionData = {
+            currentDay: session?.current_day || 1,
+            accumulatedGdu: Number(session?.accumulated_gdu) || 0,
+            currentStage: session?.current_stage || "VE",
+            plantingDate: session?.planting_date || null,
+          };
+        }
       } catch (error) {
         console.log("Farm data fetch failed, using defaults:", error);
         // Default values if Supabase fails
@@ -316,10 +335,12 @@ const Yield = () => {
           setTimeout(() => reject(new Error("Pest data timeout")), 3000)
         );
         
-        const result = await Promise.race([pestPromise, timeoutPromise]);
-        
-        if (result && 'data' in result) {
-          const recentPhotos = result.data;
+        const result = await Promise.race([pestPromise, timeoutPromise]) as
+          | { data: Array<{ id?: string }> | null; error: unknown }
+          | unknown;
+
+        if (result && typeof result === 'object' && 'data' in result) {
+          const recentPhotos = (result as { data: Array<{ id?: string }> | null }).data;
           pestData = {
             overallStatus: recentPhotos && recentPhotos.length > 0 ? "Monitored" : "Unknown",
             fawPresence: "Not detected",
