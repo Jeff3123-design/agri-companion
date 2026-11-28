@@ -175,9 +175,9 @@ const Settings = () => {
         setBackendStatus("failed");
         toast.error(res.error || "Could not connect to backend");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setBackendStatus("failed");
-      toast.error(err.message || "Failed to reach backend");
+      toast.error(err instanceof Error ? err.message : "Failed to reach backend");
     } finally {
       setTestingBackend(false);
     }
@@ -211,12 +211,6 @@ const Settings = () => {
 
     await setMarketingConsent(updatedConsent);
     toast.success(`Marketing notifications ${enabled ? "enabled" : "disabled"}.`);
-  };
-
-  const handleMarketingConsent = (consent: MarketingConsent) => {
-    setMarketingConsent(consent);
-    setMarketingConsentState(consent);
-    toast.success(consent === "accepted" ? "Marketing measurement enabled." : "Marketing measurement disabled.");
   };
 
   if (loading) {
