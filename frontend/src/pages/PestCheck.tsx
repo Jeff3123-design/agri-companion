@@ -29,7 +29,6 @@ const PestCheck = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<PestAnalysisResult | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const { activeCrop, setActiveCrop } = useGDUSession();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUserId(data.session?.user.id ?? null));
@@ -102,14 +101,6 @@ const PestCheck = () => {
   };
 
   const isHealthy = result?.name?.toLowerCase().includes("healthy");
-
-  useEffect(() => {
-    if (activeCrop) {
-      setImage(null);
-      setPreview(null);
-      setResult(null);
-    }
-  }, [activeCrop]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 pb-20 md:pb-8 md:pt-20">
