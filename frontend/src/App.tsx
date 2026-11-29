@@ -24,6 +24,8 @@ import Yield from "./pages/Yield";
 import Settings from "./pages/Settings";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import Admin from "./pages/Admin";
+import { supabase } from "@/integrations/supabase/client";
 
 const queryClient = new QueryClient();
 
@@ -46,6 +48,25 @@ const AppContent = () => {
     trackPageView(location.pathname + location.search);
   }, [location.pathname, location.search]);
 
+  useEffect(() => {
+    const logVisit = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const width = window.innerWidth;
+      await supabase.from("page_visits").insert({
+        user_id: session?.user.id ?? null,
+        session_key: session?.access_token ? "authenticated" : crypto.randomUUID(),
+        path: location.pathname + location.search,
+        user_agent: navigator.userAgent,
+        device_type: width < 768 ? "mobile" : width < 1024 ? "tablet" : "desktop",
+      });
+
+      if (session?.user.id) {
+        await supabase.from("profiles").update({ last_active_at: new Date().toISOString() }).eq("id", session.user.id);
+      }
+    };
+    logVisit().catch(() => undefined);
+  }, [location.pathname, location.search]);
+
   return (
     <div className="min-h-screen flex flex-col">
       {showOfflineBanner && <OfflineBanner />}
@@ -62,6 +83,7 @@ const AppContent = () => {
           <Route path="/weather" element={<Weather />} />
           <Route path="/yield" element={<Yield />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

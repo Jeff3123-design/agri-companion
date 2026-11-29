@@ -1,78 +1,128 @@
-// GDU (Growing Degree Units) calculation utilities for maize
+// Multi-crop Growing Degree Unit engine
+export type CropType = "maize" | "common_beans" | "green_grams";
+export type VarietyType = "early" | "medium" | "late" | "determinate_bush" | "indeterminate";
 
-export const BASE_TEMP = 10; // Base temperature for maize in Celsius
-export const MAX_TEMP_CAP = 30; // Maximum temperature cap
+export interface GrowthStage {
+  stage: string;
+  name: string;
+  minGdu: number;
+  maxGdu: number;
+  description: string;
+}
 
-/**
- * Calculate GDU for a single day
- * Formula: GDU = ((Tmax + Tmin) / 2) - Base
- * With caps: Tmax capped at 30°C, if result < 0 then GDU = 0
- */
-export const calculateDailyGDU = (tempMax: number, tempMin: number): number => {
-  const cappedMax = Math.min(tempMax, MAX_TEMP_CAP);
-  const avgTemp = (cappedMax + tempMin) / 2;
-  const gdu = avgTemp - BASE_TEMP;
+export interface CropProfile {
+  cropType: CropType;
+  label: string;
+  baseTemp: number;
+  maxTempCap: number;
+  stages: GrowthStage[];
+}
+
+const withRanges = (rows: Array<Omit<GrowthStage, "maxGdu"> & { maxGdu?: number }>, fallbackMax = 99999): GrowthStage[] =>
+  rows.map((row, index) => ({
+    ...row,
+    maxGdu: row.maxGdu ?? (rows[index + 1]?.minGdu ?? fallbackMax),
+  }));
+
+export const CROP_PROFILES: Record<CropType, CropProfile> = {
+  maize: {
+    cropType: "maize",
+    label: "Maize",
+    baseTemp: 10,
+    maxTempCap: 30,
+    stages: withRanges([
+      { stage: "VE", name: "Emergence", minGdu: 60, description: "Seed germination and emergence" },
+      { stage: "V2", name: "Two Leaves", minGdu: 110, description: "Second leaf collar visible" },
+      { stage: "V6", name: "Six Leaves", minGdu: 265, description: "Rapid vegetative growth" },
+      { stage: "V10", name: "Ten Leaves", minGdu: 410, description: "Ear shoot development" },
+      { stage: "VT", name: "Tasseling", minGdu: 630, description: "Tassel fully emerged" },
+      { stage: "R1", name: "Silking", minGdu: 800, description: "Silks visible, pollination" },
+      { stage: "R3", name: "Milk", minGdu: 1040, description: "Kernels at milk stage" },
+      { stage: "R5", name: "Dent", minGdu: 1280, description: "Kernels denting" },
+      { stage: "R6", name: "Maturity", minGdu: 1500, description: "Black layer formed, ready for harvest" },
+    ]),
+  },
+  common_beans: {
+    cropType: "common_beans",
+    label: "Legume - Common Beans",
+    baseTemp: 10,
+    maxTempCap: 30,
+    stages: withRanges([
+      { stage: "VE", name: "Emergence", minGdu: 60, description: "Seedling emergence" },
+      { stage: "VC", name: "Cotyledon", minGdu: 105, description: "Cotyledons unfolded" },
+      { stage: "V1", name: "First Trifoliolate", minGdu: 165, description: "First trifoliolate leaf visible" },
+      { stage: "V3-V4", name: "Vegetative", minGdu: 330, description: "Third to fourth node vegetative growth" },
+      { stage: "R1", name: "Flowering", minGdu: 500, description: "First open flower" },
+      { stage: "R3", name: "Podding", minGdu: 630, description: "Early pod formation" },
+      { stage: "R5", name: "Seed Fill", minGdu: 800, description: "Seeds beginning to fill pods" },
+      { stage: "R7", name: "Physiological Maturity", minGdu: 1025, description: "Pods beginning to dry" },
+      { stage: "R8", name: "Harvest Maturity", minGdu: 1150, description: "Dry and ready for harvest" },
+    ]),
+  },
+  green_grams: {
+    cropType: "green_grams",
+    label: "Legume - Green Grams",
+    baseTemp: 10,
+    maxTempCap: 35,
+    stages: withRanges([
+      { stage: "VE", name: "Emergence", minGdu: 55, description: "Seedling emergence" },
+      { stage: "VC", name: "Cotyledon", minGdu: 95, description: "Cotyledons unfolded" },
+      { stage: "V1", name: "First Trifoliolate", minGdu: 150, description: "First trifoliolate leaf visible" },
+      { stage: "V3-V4", name: "Vegetative", minGdu: 300, description: "Third to fourth node vegetative growth" },
+      { stage: "R1", name: "Flowering", minGdu: 460, description: "First open flower" },
+      { stage: "R3", name: "Podding", minGdu: 590, description: "Early pod formation" },
+      { stage: "R5", name: "Seed Fill", minGdu: 760, description: "Seeds beginning to fill pods" },
+      { stage: "R7", name: "Physiological Maturity", minGdu: 950, description: "Pods beginning to dry" },
+      { stage: "R8", name: "Harvest Maturity", minGdu: 1050, description: "Dry and ready for harvest" },
+    ]),
+  },
+};
+
+export const normalizeCropType = (value?: string | null): CropType => {
+  if (value === "common_beans" || value === "beans") return "common_beans";
+  if (value === "green_grams" || value === "mungbeans") return "green_grams";
+  return "maize";
+};
+
+export const getCropProfile = (cropType?: string | null) => CROP_PROFILES[normalizeCropType(cropType)];
+
+export const calculateDailyGDU = (
+  tempMax: number,
+  tempMin: number,
+  cropType: CropType | string = "maize",
+): number => {
+  const profile = getCropProfile(cropType);
+  const cappedMax = Math.min(tempMax, profile.maxTempCap);
+  const gdu = ((cappedMax + tempMin) / 2) - profile.baseTemp;
   return Math.max(0, gdu);
 };
 
-// GDU thresholds for each growth stage
-export const GDU_STAGES = [
-  { stage: "VE", name: "Emergence", minGdu: 0, maxGdu: 100, description: "Seed germination and emergence" },
-  { stage: "V2", name: "Two Leaves", minGdu: 100, maxGdu: 200, description: "Second leaf collar visible" },
-  { stage: "V4", name: "Four Leaves", minGdu: 200, maxGdu: 350, description: "Fourth leaf collar visible" },
-  { stage: "V6", name: "Six Leaves", minGdu: 350, maxGdu: 475, description: "Growing point above soil" },
-  { stage: "V8", name: "Eight Leaves", minGdu: 475, maxGdu: 610, description: "Rapid growth begins" },
-  { stage: "V10", name: "Ten Leaves", minGdu: 610, maxGdu: 740, description: "Ear shoot development" },
-  { stage: "V12", name: "Twelve Leaves", minGdu: 740, maxGdu: 870, description: "Tassel development" },
-  { stage: "V14", name: "Fourteen Leaves", minGdu: 870, maxGdu: 1000, description: "Ear size determination" },
-  { stage: "VT", name: "Tasseling", minGdu: 1000, maxGdu: 1135, description: "Tassel fully emerged" },
-  { stage: "R1", name: "Silking", minGdu: 1135, maxGdu: 1400, description: "Silks visible, pollination" },
-  { stage: "R2", name: "Blister", minGdu: 1400, maxGdu: 1660, description: "Kernels white, blister-like" },
-  { stage: "R3", name: "Milk", minGdu: 1660, maxGdu: 1925, description: "Kernels yellow, milky fluid" },
-  { stage: "R4", name: "Dough", minGdu: 1925, maxGdu: 2190, description: "Starch accumulation" },
-  { stage: "R5", name: "Dent", minGdu: 2190, maxGdu: 2450, description: "Kernels denting" },
-  { stage: "R6", name: "Maturity", minGdu: 2450, maxGdu: 99999, description: "Black layer formed, ready for harvest" },
-] as const;
+export const GDU_STAGES = CROP_PROFILES.maize.stages;
+export const BASE_TEMP = CROP_PROFILES.maize.baseTemp;
+export const MAX_TEMP_CAP = CROP_PROFILES.maize.maxTempCap;
 
-export type GrowthStage = typeof GDU_STAGES[number];
-
-/**
- * Get current growth stage based on accumulated GDU
- */
-export const getGrowthStage = (accumulatedGdu: number): GrowthStage => {
-  for (let i = GDU_STAGES.length - 1; i >= 0; i--) {
-    if (accumulatedGdu >= GDU_STAGES[i].minGdu) {
-      return GDU_STAGES[i];
-    }
+export const getGrowthStage = (accumulatedGdu: number, cropType: CropType | string = "maize"): GrowthStage => {
+  const stages = getCropProfile(cropType).stages;
+  for (let i = stages.length - 1; i >= 0; i--) {
+    if (accumulatedGdu >= stages[i].minGdu) return stages[i];
   }
-  return GDU_STAGES[0];
+  return stages[0];
 };
 
-/**
- * Get next growth stage
- */
-export const getNextStage = (accumulatedGdu: number): GrowthStage | null => {
-  const currentStage = getGrowthStage(accumulatedGdu);
-  const currentIndex = GDU_STAGES.findIndex(s => s.stage === currentStage.stage);
-  if (currentIndex < GDU_STAGES.length - 1) {
-    return GDU_STAGES[currentIndex + 1];
-  }
-  return null;
+export const getNextStage = (accumulatedGdu: number, cropType: CropType | string = "maize"): GrowthStage | null => {
+  const stages = getCropProfile(cropType).stages;
+  const current = getGrowthStage(accumulatedGdu, cropType);
+  const index = stages.findIndex((stage) => stage.stage === current.stage);
+  return index < stages.length - 1 ? stages[index + 1] : null;
 };
 
-/**
- * Calculate progress to next stage (0-100%)
- */
-export const getStageProgress = (accumulatedGdu: number): number => {
-  const currentStage = getGrowthStage(accumulatedGdu);
-  const range = currentStage.maxGdu - currentStage.minGdu;
-  const progress = accumulatedGdu - currentStage.minGdu;
-  return Math.min(100, Math.max(0, (progress / range) * 100));
+export const getStageProgress = (accumulatedGdu: number, cropType: CropType | string = "maize"): number => {
+  const stage = getGrowthStage(accumulatedGdu, cropType);
+  const range = stage.maxGdu - stage.minGdu;
+  if (range <= 0) return 100;
+  return Math.min(100, Math.max(0, ((accumulatedGdu - stage.minGdu) / range) * 100));
 };
 
-/**
- * Calculate days since planting
- */
 export const getDaysSincePlanting = (plantingDate: Date | string): number => {
   const planting = new Date(plantingDate);
   const today = new Date();
@@ -80,86 +130,42 @@ export const getDaysSincePlanting = (plantingDate: Date | string): number => {
   return Math.floor(diffTime / (1000 * 60 * 60 * 24));
 };
 
-/**
- * Get tasks for current GDU stage
- */
-export const getTasksForStage = (stage: string): string[] => {
-  const tasksByStage: Record<string, string[]> = {
-    VE: [
-      "Monitor seed emergence (should occur within 7-10 days)",
-      "Check for proper spacing",
-      "Scout for early pests like cutworms"
-    ],
-    V2: [
-      "First scouting for seedling diseases",
-      "Check plant stand uniformity",
-      "Plan first fertilizer application"
-    ],
-    V4: [
-      "Apply first side-dress nitrogen if needed",
-      "Scout for early leaf diseases",
-      "Monitor soil moisture levels"
-    ],
-    V6: [
-      "Critical weed control period begins",
-      "Apply post-emergence herbicides if needed",
-      "Scout for armyworms and corn borers"
-    ],
-    V8: [
-      "Continue pest monitoring",
-      "Second nitrogen application if split application",
-      "Evaluate crop health and uniformity"
-    ],
-    V10: [
-      "Monitor for fall armyworm",
-      "Scout for nutrient deficiencies",
-      "Ear shoot development - protect from stress"
-    ],
-    V12: [
-      "Final nitrogen application window closing",
-      "Scout for foliar diseases",
-      "Monitor irrigation needs"
-    ],
-    V14: [
-      "Critical water period - ensure adequate moisture",
-      "Scout for ear development issues",
-      "Monitor for gray leaf spot"
-    ],
-    VT: [
-      "Maximum water usage period",
-      "Scout for corn smut",
-      "Avoid any field stress"
-    ],  
-    R1: [
-      "Ensure good pollination conditions",
-      "Control silk-feeding insects",
-      "Maintain consistent moisture"
-    ],
-    R2: [
-      "Monitor kernel development",
-      "Scout for ear rots",
-      "Continue irrigation if needed"
-    ],
-    R3: [
-      "Grain fill stage - maintain nutrition",
-      "Monitor for diseases on ears",
-      "Begin harvest planning"
-    ],
-    R4: [
-      "Starch accumulation stage",
-      "Reduce irrigation frequency",
-      "Scout for storage pests"
-    ],
-    R5: [
-      "Kernels denting - approaching maturity",
-      "Check grain moisture regularly",
-      "Finalize harvest logistics"
-    ],
-    R6: [
-      "Black layer formed - physiological maturity",
-      "Harvest when moisture is 20-25%",
-      "Dry grain to 13-14% for safe storage"
-    ]
+export const getTasksForStage = (stage: string, cropType: CropType | string = "maize"): string[] => {
+  const crop = normalizeCropType(cropType);
+  const tasksByCrop: Record<CropType, Record<string, string[]>> = {
+    maize: {
+      VE: ["Monitor emergence", "Check plant stand uniformity", "Scout cutworms"],
+      V2: ["Check seedling diseases", "Confirm spacing", "Plan first fertilizer"],
+      V6: ["Scout for fall armyworm", "Complete critical weed control", "Check nitrogen status"],
+      V10: ["Scout for fall armyworm and borers", "Monitor ear shoot development", "Maintain adequate moisture"],
+      VT: ["Maintain maximum pollination moisture", "Scout tassel and ear pests", "Avoid field stress"],
+      R1: ["Ensure good pollination conditions", "Control silk-feeding insects", "Maintain irrigation"],
+      R3: ["Monitor grain fill", "Scout ear rots", "Maintain soil moisture"],
+      R5: ["Check grain moisture", "Scout storage and field pests", "Finalize harvest logistics"],
+      R6: ["Harvest at suitable moisture", "Dry grain safely", "Prepare grain storage"],
+    },
+    common_beans: {
+      VE: ["Check emergence and seedling stand", "Scout bean flies", "Avoid waterlogging"],
+      VC: ["Inspect cotyledons", "Scout damping-off", "Conserve soil moisture"],
+      V1: ["Check first trifoliolate leaves", "Apply starter nutrients if deficient", "Control weeds early"],
+      "V3-V4": ["Scout aphids and leafminers", "Support even crop stand", "Top-dress nitrogen only if advised"],
+      R1: ["Monitor flowering", "Scout flower thrips", "Maintain irrigation during bloom"],
+      R3: ["Inspect pod set", "Scout pod borers", "Avoid moisture stress"],
+      R5: ["Monitor seed fill", "Scout rust and angular leaf spot", "Keep irrigation consistent"],
+      R7: ["Begin maturity checks", "Reduce irrigation", "Plan harvest and drying"],
+      R8: ["Harvest dry pods", "Dry seeds safely", "Sort and store for post-harvest protection"],
+    },
+    green_grams: {
+      VE: ["Check emergence", "Scout seedlings", "Avoid waterlogging"],
+      VC: ["Inspect cotyledons", "Scout bean flies", "Conserve moisture"],
+      V1: ["Check first trifoliolate leaves", "Control weeds early", "Assess plant stand"],
+      "V3-V4": ["Scout aphids and leafminers", "Check soil moisture", "Assess nutrient status"],
+      R1: ["Monitor flowering", "Scout thrips", "Maintain bloom moisture"],
+      R3: ["Inspect pod formation", "Scout pod borers", "Avoid moisture stress"],
+      R5: ["Monitor seed fill", "Scout powdery mildew and rust", "Maintain irrigation if needed"],
+      R7: ["Begin maturity checks", "Reduce irrigation", "Prepare harvesting"],
+      R8: ["Harvest dry pods", "Dry seeds safely", "Store in cool dry conditions"],
+    },
   };
-  return tasksByStage[stage] || [];
+  return tasksByCrop[crop][stage] || ["Monitor crop health", "Scout pests and diseases", "Maintain appropriate moisture"];
 };

@@ -81,6 +81,7 @@ const Dashboard = () => {
     startFarmCycle,
     addDailyGDU,
     autoFetchTodayGDU,
+    manuallyUpdateStage,
   } = useGDUSession(user?.id);
 
   const handleSignOut = async () => {
@@ -88,9 +89,13 @@ const Dashboard = () => {
     navigate("/auth");
   };
 
-  const handleStartCycle = async (plantingDate: Date) => {
+  const handleStartCycle = async (
+    plantingDate: Date,
+    cropType: "maize" | "common_beans" | "green_grams",
+    varietyType: "early" | "medium" | "late" | "determinate_bush" | "indeterminate",
+  ) => {
     setIsStarting(true);
-    await startFarmCycle(plantingDate);
+    await startFarmCycle(plantingDate, cropType, varietyType);
     setIsStarting(false);
   };
 
@@ -154,6 +159,7 @@ const Dashboard = () => {
               dailyRecords={dailyRecords}
               onAddGDU={addDailyGDU}
               onAutoFetchGDU={autoFetchTodayGDU}
+              onManualStageUpdate={manuallyUpdateStage}
               isAutoFetching={isAutoFetching}
               hasLocation={!!location}
             />
@@ -174,6 +180,8 @@ const Dashboard = () => {
                 userId={user.id}
                 sessionId={gduSession.id}
                 currentDay={daysSincePlanting + 1}
+                recordedStage={gduSession.current_stage}
+                recordedGdu={Number(gduSession.accumulated_gdu)}
               />
             </div>
 

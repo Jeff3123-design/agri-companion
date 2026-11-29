@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { calculateDailyGDU, getGrowthStage, getDaysSincePlanting, getNextStage, GDU_STAGES } from "@/lib/gdu";
+import { calculateDailyGDU, getGrowthStage, getDaysSincePlanting, getNextStage, GDU_STAGES, getCropProfile } from "@/lib/gdu";
 import { fetchTodayTemperature, fetchDailyTemperatures, fetchHistoricalTemperatures } from "@/lib/api";
 import { showNotification, getNotificationPreferences } from "@/lib/notifications";
 
@@ -14,6 +14,10 @@ export interface GDUSession {
   status: string;
   start_date: string;
   current_day: number;
+  crop_type: "maize" | "common_beans" | "green_grams";
+  variety_type: "early" | "medium" | "late" | "determinate_bush" | "indeterminate" | null;
+  gdu_anchor_date: string | null;
+  manual_stage_override: boolean;
 }
 
 export interface DailyGDURecord {
@@ -65,9 +69,9 @@ export const useGDUSession = (userId: string | undefined) => {
     }
   }, [userId]);
 
-  const sendGrowthStageNotification = async (stage: typeof GDU_STAGES[number], accumulatedGdu: number) => {
+  const sendGrowthStageNotification = async (stage: { stage: string; name: string; description: string }, accumulatedGdu: number) => {
     const prefs = getNotificationPreferences();
-    const nextStage = getNextStage(accumulatedGdu);
+    const nextStage = getNextStage(accumulatedGdu, session?.crop_type);
 
     // Push notification
     if (prefs.enabled && prefs.growthMilestones) {
@@ -139,7 +143,7 @@ export const useGDUSession = (userId: string | undefined) => {
 
         // Calculate total accumulated GDU
         const totalGdu = (gduRecords || []).reduce((sum, r) => sum + Number(r.gdu), 0);
-        const currentStage = getGrowthStage(totalGdu);
+        const currentStage = getGrowthStage(totalGdu, existingSession.crop_type);
 
         // Check if stage changed and send notification
         if (previousStageRef.current && previousStageRef.current !== currentStage.stage) {
@@ -186,8 +190,14 @@ export const useGDUSession = (userId: string | undefined) => {
     fetchSession();
   }, [fetchSession]);
 
-  const startFarmCycle = async (plantingDate: Date) => {
+  const startFarmCycle = async (
+    plantingDate: Date,
+    cropType: "maize" | "common_beans" | "green_grams" = "maize",
+    varietyType: "early" | "medium" | "late" | "determinate_bush" | "indeterminate" = "medium",
+  ) => {
     if (!userId) return null;
+
+    const plantingDateString = plantingDate.toISOString().split("T")[0];
 
     try {
       // Check if session already exists
@@ -203,9 +213,14 @@ export const useGDUSession = (userId: string | undefined) => {
         const { data, error } = await supabase
           .from("farming_sessions")
           .update({
-            planting_date: plantingDate.toISOString().split('T')[0],
+            planting_date: plantingDateString,
+            gdu_anchor_date: plantingDateString,
+            crop_type: cropType,
+            variety_type: varietyType,
             accumulated_gdu: 0,
             current_stage: "VE",
+            manual_stage_override: false,
+            status: "active",
             current_day: 1,
           })
           .eq("id", existing.id)
@@ -216,7 +231,7 @@ export const useGDUSession = (userId: string | undefined) => {
         setSession(data);
         setHasActiveSession(true);
         previousStageRef.current = "VE";
-        toast.success("Farm cycle started!");
+        toast.success("Farm cycle restarted!");
         return data;
       } else {
         // Create new session
@@ -224,9 +239,13 @@ export const useGDUSession = (userId: string | undefined) => {
           .from("farming_sessions")
           .insert({
             user_id: userId,
-            planting_date: plantingDate.toISOString().split('T')[0],
+            planting_date: plantingDateString,
+            gdu_anchor_date: plantingDateString,
+            crop_type: cropType,
+            variety_type: varietyType,
             accumulated_gdu: 0,
             current_stage: "VE",
+            manual_stage_override: false,
             status: "active",
             current_day: 1,
           })
@@ -250,7 +269,7 @@ export const useGDUSession = (userId: string | undefined) => {
   const addDailyGDU = async (date: Date, tempMax: number, tempMin: number, source: "manual" | "api" = "manual") => {
     if (!session?.id || !userId) return null;
 
-    const gdu = calculateDailyGDU(tempMax, tempMin);
+    const gdu = calculateDailyGDU(tempMax, tempMin, session.crop_type);
     const dateStr = date.toISOString().split('T')[0];
 
     try {
@@ -343,7 +362,7 @@ export const useGDUSession = (userId: string | undefined) => {
       let addedCount = 0;
       for (const day of tempData) {
         if (day.tempMax !== null && day.tempMin !== null) {
-          const gdu = calculateDailyGDU(day.tempMax, day.tempMin);
+          const gdu = calculateDailyGDU(day.tempMax, day.tempMin, session.crop_type);
           
           // Check if record already exists
           const existing = dailyRecords.find(r => r.date === day.date);
@@ -398,6 +417,37 @@ export const useGDUSession = (userId: string | undefined) => {
     }
   };
 
+  const manuallyUpdateStage = async (stageCode: string) => {
+    if (!session?.id) return null;
+    const profile = getCropProfile(session.crop_type);
+    const stage = profile.stages.find((item) => item.stage === stageCode);
+    if (!stage) return null;
+
+    try {
+      const { data, error } = await supabase
+        .from("farming_sessions")
+        .update({
+          accumulated_gdu: stage.minGdu,
+          current_stage: stage.stage,
+          gdu_anchor_date: new Date().toISOString().split("T")[0],
+          manual_stage_override: true,
+        })
+        .eq("id", session.id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      setSession(data);
+      previousStageRef.current = stage.stage;
+      toast.success(`Crop stage updated to ${stage.stage} (${stage.name}).`);
+      return data;
+    } catch (error: unknown) {
+      console.error("Error updating crop stage:", error);
+      toast.error("Failed to update crop stage");
+      return null;
+    }
+  };
+
   return {
     session,
     dailyRecords,
@@ -411,5 +461,6 @@ export const useGDUSession = (userId: string | undefined) => {
     backfillHistoricalGDU,
     endFarmCycle,
     refreshSession: fetchSession,
+    manuallyUpdateStage,
   };
 };

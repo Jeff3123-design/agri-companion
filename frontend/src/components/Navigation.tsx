@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Home, Bug, CloudSun, TrendingUp, Menu, X, Calendar as CalendarIcon, BarChart3 } from "lucide-react";
+import { Home, Bug, CloudSun, TrendingUp, Menu, X, Calendar as CalendarIcon, BarChart3, ShieldCheck } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +11,7 @@ export const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [profile, setProfile] = useState<{ full_name?: string; avatar_url?: string | null } | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -21,10 +22,13 @@ export const Navigation = () => {
         // Fetch profile
         const { data: profileData } = await supabase
           .from("profiles")
-          .select("full_name, avatar_url")
+          .select("full_name, avatar_url, role")
           .eq("id", session.user.id)
           .single();
-        if (profileData) setProfile(profileData);
+        if (profileData) {
+          setProfile(profileData);
+          setIsAdmin(profileData.role === "admin");
+        }
       }
     };
     checkAuth();
@@ -35,13 +39,17 @@ export const Navigation = () => {
         setUserId(session.user.id);
         const { data: profileData } = await supabase
           .from("profiles")
-          .select("full_name, avatar_url")
+          .select("full_name, avatar_url, role")
           .eq("id", session.user.id)
           .single();
-        if (profileData) setProfile(profileData);
+        if (profileData) {
+          setProfile(profileData);
+          setIsAdmin(profileData.role === "admin");
+        }
       } else {
         setUserId(null);
         setProfile(null);
+        setIsAdmin(false);
       }
     });
 
@@ -57,6 +65,7 @@ export const Navigation = () => {
     { icon: Bug, label: "Pest Check", path: "/pest-check" },
     { icon: CloudSun, label: "Weather", path: "/weather" },
     { icon: TrendingUp, label: "Yield", path: "/yield" },
+    ...(isAdmin ? [{ icon: ShieldCheck, label: "Admin", path: "/admin" }] : []),
   ];
 
   return (

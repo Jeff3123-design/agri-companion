@@ -13,6 +13,8 @@ interface CropPhotoGalleryProps {
   userId: string;
   sessionId: string;
   currentDay: number;
+  recordedStage?: string;
+  recordedGdu?: number;
 }
 
 interface CropPhoto {
@@ -23,7 +25,13 @@ interface CropPhoto {
   created_at: string;
 }
 
-export const CropPhotoGallery = ({ userId, sessionId, currentDay }: CropPhotoGalleryProps) => {
+export const CropPhotoGallery = ({
+  userId,
+  sessionId,
+  currentDay,
+  recordedStage,
+  recordedGdu,
+}: CropPhotoGalleryProps) => {
   const [uploading, setUploading] = useState(false);
   const [description, setDescription] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -66,6 +74,8 @@ export const CropPhotoGallery = ({ userId, sessionId, currentDay }: CropPhotoGal
           day: currentDay,
           image_url: publicUrl,
           description: description || null,
+          recorded_stage: recordedStage || null,
+          recorded_gdu: recordedGdu ?? null,
         });
 
       if (insertError) throw insertError;

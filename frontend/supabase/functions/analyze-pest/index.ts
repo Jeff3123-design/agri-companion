@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { imageBase64 } = await req.json();
+    const { imageBase64, cropType = "maize", currentStage = "VE", accumulatedGdu = 0 } = await req.json();
 
     if (!imageBase64) {
       return new Response(
@@ -25,34 +25,32 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    const systemPrompt = `You are an expert agricultural pathologist specializing in maize (corn) diseases and pests. 
-Analyze the provided image of a maize plant and identify any pests, diseases, or health issues.
+    const systemPrompt = `You are an expert agricultural crop pathologist for ${cropType}.
+Analyze the image for pests/diseases and, only if it is a clear whole-plant or macro growth-stage photo, estimate a plausible milestone.
 
-You MUST respond with a valid JSON object in this exact format (no markdown, just JSON):
+You MUST return valid JSON only:
 {
-  "name": "Name of the pest/disease or 'Healthy Plant' if no issues found",
+  "name": "pest/disease name or Healthy Plant",
   "confidence": <number 0-100>,
   "severity": "low" | "medium" | "high",
-  "description": "Brief description of what was found",
-  "solution": "Recommended treatment or action",
-  "preventiveMeasures": ["measure 1", "measure 2", "measure 3"],
-  "affectedParts": ["leaf", "stem", "ear", etc],
-  "spreadRisk": "low" | "medium" | "high"
+  "description": "brief finding",
+  "solution": "actionable recommendation",
+  "preventiveMeasures": ["measure"],
+  "affectedParts": ["leaf" | "stem" | "flower" | "pod" | "ear" | "whole plant"],
+  "spreadRisk": "low" | "medium" | "high",
+  "photoType": "close-up leaf/pest" | "whole-plant" | "unknown",
+  "milestoneStage": "VE" | "VT" | "R1" | "R3" | "R6" | "R8" | null,
+  "milestoneConfidence": <number 0-1>,
+  "recalibrationAllowed": <boolean>
 }
 
-Common maize issues to look for:
-- Northern Corn Leaf Blight (gray-green lesions)
-- Southern Corn Leaf Blight (tan lesions)
-- Gray Leaf Spot (rectangular gray spots)
-- Common Rust (orange-brown pustules)
-- Corn Smut (large gray galls)
-- Fall Armyworm damage
-- Corn Earworm
-- Stalk borers
-- Aphid infestations
-- Nutrient deficiencies (nitrogen, phosphorus, potassium)
-
-Be specific about the diagnosis and provide actionable recommendations.`;
+Rules:
+- First diagnose pests/diseases regardless of photo type.
+- For close-up leaves, pods, ears, pests, or affected areas, set photoType to close-up leaf/pest and milestoneStage to null.
+- Only set recalibrationAllowed true for clear whole-plant evidence and milestoneConfidence >= 0.85.
+- Compare against currentStage ${currentStage} and accumulated GDU ${accumulatedGdu}; do not infer a wildly implausible stage jump.
+- Use VE, VT, R1, R3, R6/R8 only where visually supported.
+- Return an empty milestone unless confidence is sufficiently strong. `;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

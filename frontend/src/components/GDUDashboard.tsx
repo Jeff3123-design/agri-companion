@@ -13,6 +13,8 @@ import { GDUSession, DailyGDURecord } from "@/hooks/useGDUSession";
 import { GDUChart } from "@/components/GDUChart";
 import { NextGDUCalculation } from "@/components/NextGDUCalculation";
 import { format } from "date-fns";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getCropProfile } from "@/lib/gdu";
 
 interface GDUDashboardProps {
   session: GDUSession;
@@ -21,6 +23,7 @@ interface GDUDashboardProps {
   onAutoFetchGDU?: () => Promise<any>;
   isAutoFetching?: boolean;
   hasLocation?: boolean;
+  onManualStageUpdate?: (stage: string) => Promise<unknown>;
 }
 
 export const GDUDashboard = ({ 
@@ -30,18 +33,21 @@ export const GDUDashboard = ({
   onAutoFetchGDU,
   isAutoFetching = false,
   hasLocation = false,
+  onManualStageUpdate,
 }: GDUDashboardProps) => {
   const [tempMax, setTempMax] = useState("");
   const [tempMin, setTempMin] = useState("");
   const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedStage, setSelectedStage] = useState(session.current_stage);
 
-  const currentStage = getGrowthStage(session.accumulated_gdu);
-  const nextStage = getNextStage(session.accumulated_gdu);
-  const stageProgress = getStageProgress(session.accumulated_gdu);
+  const currentStage = getGrowthStage(session.accumulated_gdu, session.crop_type);
+  const nextStage = getNextStage(session.accumulated_gdu, session.crop_type);
+  const stageProgress = getStageProgress(session.accumulated_gdu, session.crop_type);
+  const cropProfile = getCropProfile(session.crop_type);
   const daysSincePlanting = session.planting_date ? getDaysSincePlanting(session.planting_date) : 0;
-  const tasks = getTasksForStage(currentStage.stage);
+  const tasks = getTasksForStage(currentStage.stage, session.crop_type);
 
   const handleSubmit = async () => {
     if (!tempMax || !tempMin) return;
@@ -209,6 +215,35 @@ export const GDUDashboard = ({
                   </div>
                 </DialogContent>
               </Dialog>
+
+              {/* Manual stage selection */}
+              <div className="flex flex-wrap items-center gap-2">
+                {onManualStageUpdate && (
+                  <>
+                    <Select value={selectedStage} onValueChange={setSelectedStage}>
+                      <SelectTrigger className="w-[170px]">
+                        <SelectValue placeholder="Select stage" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cropProfile.stages.map((stage) => (
+                          <SelectItem key={stage.stage} value={stage.stage}>
+                            {stage.stage} — {stage.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      variant="outline"
+                      onClick={async () => {
+                        await onManualStageUpdate(selectedStage);
+                        setSelectedStage(selectedStage);
+                      }}
+                    >
+                      Update / Confirm Stage
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </CardHeader>

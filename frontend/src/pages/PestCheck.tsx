@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Upload, Camera, Loader2, AlertTriangle, Shield, Bug, Leaf, Sparkles, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useGDUSession } from "@/hooks/useGDUSession";
 
 interface PestAnalysisResult {
   name: string;
@@ -16,6 +17,10 @@ interface PestAnalysisResult {
   preventiveMeasures: string[];
   affectedParts: string[];
   spreadRisk: "low" | "medium" | "high";
+  photoType?: "close-up leaf/pest" | "whole-plant" | "unknown";
+  milestoneStage?: string | null;
+  milestoneConfidence?: number;
+  recalibrationAllowed?: boolean;
 }
 
 const PestCheck = () => {
@@ -23,6 +28,14 @@ const PestCheck = () => {
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<PestAnalysisResult | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const { activeCrop, setActiveCrop } = useGDUSession();
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setUserId(data.session?.user.id ?? null));
+  }, []);
+
+  const { session, manuallyUpdateStage } = useGDUSession(userId ?? undefined);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -46,7 +59,12 @@ const PestCheck = () => {
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("analyze-pest", {
-        body: { imageBase64: preview },
+        body: {
+          imageBase64: preview,
+          cropType: session?.crop_type || "maize",
+          currentStage: session?.current_stage || "VE",
+          accumulatedGdu: Number(session?.accumulated_gdu || 0),
+        },
       });
 
       if (error) throw error;
@@ -60,6 +78,11 @@ const PestCheck = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const confirmMilestone = async () => {
+    if (!result?.recalibrationAllowed || !result.milestoneStage) return;
+    await manuallyUpdateStage(result.milestoneStage);
   };
 
   const getSeverityColor = (severity: string) => {
@@ -79,6 +102,14 @@ const PestCheck = () => {
   };
 
   const isHealthy = result?.name?.toLowerCase().includes("healthy");
+
+  useEffect(() => {
+    if (activeCrop) {
+      setImage(null);
+      setPreview(null);
+      setResult(null);
+    }
+  }, [activeCrop]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 pb-20 md:pb-8 md:pt-20">
@@ -301,6 +332,24 @@ const PestCheck = () => {
             </div>
           </Card>
         )}
+
+        {/* Confirmation Banner for Milestone Stage */}
+        {result?.recalibrationAllowed &&
+          result.photoType === "whole-plant" &&
+          (result.milestoneConfidence ?? 0) >= 0.85 &&
+          result.milestoneStage && (
+            <Card className="p-4 border-amber-500/30 bg-amber-500/10">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="font-semibold">We detected {result.milestoneStage} in your photo</p>
+                  <p className="text-sm text-muted-foreground">
+                    Confidence {Math.round((result.milestoneConfidence ?? 0) * 100)}%. Update your crop stage?
+                  </p>
+                </div>
+                <Button onClick={confirmMilestone}>Update Crop Stage</Button>
+              </div>
+            </Card>
+          )}
       </div>
     </div>
   );

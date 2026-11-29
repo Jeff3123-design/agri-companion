@@ -8,9 +8,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Leaf, CalendarIcon, Loader2 } from "lucide-react";
 import { format, subDays } from "date-fns";
 import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { CropType, VarietyType } from "@/lib/gdu";
 
 interface StartFarmCycleProps {
-  onStart: (plantingDate: Date) => Promise<any>;
+  onStart: (plantingDate: Date, cropType: CropType, varietyType: VarietyType) => Promise<unknown>;
   isLoading?: boolean;
 }
 
@@ -18,10 +20,14 @@ export const StartFarmCycle = ({ onStart, isLoading }: StartFarmCycleProps) => {
   const [plantingOption, setPlantingOption] = useState<"today" | "earlier">("today");
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [cropType, setCropType] = useState<CropType>("maize");
+  const [varietyType, setVarietyType] = useState<VarietyType>("medium");
 
   const handleStart = async () => {
     const date = plantingOption === "today" ? new Date() : selectedDate;
-    await onStart(date);
+    if (cropType && varietyType) {
+      await onStart(date, cropType, varietyType);
+    }
   };
 
   return (
@@ -101,6 +107,45 @@ export const StartFarmCycle = ({ onStart, isLoading }: StartFarmCycleProps) => {
               </p>
             </div>
           )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Crop Type</Label>
+              <Select value={cropType} onValueChange={(value) => {
+                const nextCrop = value as CropType;
+                setCropType(nextCrop);
+                setVarietyType(nextCrop === "maize" ? "medium" : "determinate_bush");
+              }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="maize">Maize</SelectItem>
+                  <SelectItem value="common_beans">Legume - Common Beans</SelectItem>
+                  <SelectItem value="green_grams">Legume - Green Grams</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>{cropType === "maize" ? "Variety Maturity" : "Growth Habit"}</Label>
+              {cropType === "maize" ? (
+                <Select value={varietyType} onValueChange={(value) => setVarietyType(value as VarietyType)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="early">Early</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="late">Late</SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Select value={varietyType} onValueChange={(value) => setVarietyType(value as VarietyType)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="determinate_bush">Determinate Bush</SelectItem>
+                    <SelectItem value="indeterminate">Indeterminate</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          </div>
 
           <Button onClick={handleStart} className="w-full" size="lg" disabled={isLoading}>
             {isLoading ? (
