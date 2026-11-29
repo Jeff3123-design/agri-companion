@@ -23,6 +23,11 @@ export type Database = {
           image_url: string
           session_id: string
           user_id: string
+          recorded_stage: string | null // NEW
+          recorded_gdu: string | null // NEW (DECIMAL as string)
+          milestone_stage: string | null // NEW
+          milestone_confidence: string | null // NEW (DECIMAL as string)
+          photo_type: string | null // NEW
         }
         Insert: {
           created_at?: string
@@ -32,6 +37,11 @@ export type Database = {
           image_url: string
           session_id: string
           user_id: string
+          recorded_stage?: string | null
+          recorded_gdu?: string | null
+          milestone_stage?: string | null
+          milestone_confidence?: string | null
+          photo_type?: string | null
         }
         Update: {
           created_at?: string
@@ -41,6 +51,11 @@ export type Database = {
           image_url?: string
           session_id?: string
           user_id?: string
+          recorded_stage?: string | null
+          recorded_gdu?: string | null
+          milestone_stage?: string | null
+          milestone_confidence?: string | null
+          photo_type?: string | null
         }
         Relationships: [
           {
@@ -108,6 +123,10 @@ export type Database = {
           status: string | null
           updated_at: string | null
           user_id: string
+          crop_type: string // NEW: maize, common_beans, green_grams
+          variety_type: string | null // NEW
+          gdu_anchor_date: string | null // NEW (DATE)
+          manual_stage_override: boolean // NEW
         }
         Insert: {
           accumulated_gdu?: number | null
@@ -120,6 +139,10 @@ export type Database = {
           status?: string | null
           updated_at?: string | null
           user_id: string
+          crop_type?: string
+          variety_type?: string | null
+          gdu_anchor_date?: string | null
+          manual_stage_override?: boolean
         }
         Update: {
           accumulated_gdu?: number | null
@@ -132,6 +155,10 @@ export type Database = {
           status?: string | null
           updated_at?: string | null
           user_id?: string
+          crop_type?: string
+          variety_type?: string | null
+          gdu_anchor_date?: string | null
+          manual_stage_override?: boolean
         }
         Relationships: []
       }
@@ -147,6 +174,8 @@ export type Database = {
           latitude: number | null
           longitude: number | null
           updated_at: string | null
+          role: string // NEW: farmer, admin
+          last_active_at: string | null // NEW (TIMESTAMPTZ)
         }
         Insert: {
           avatar_url?: string | null
@@ -159,6 +188,8 @@ export type Database = {
           latitude?: number | null
           longitude?: number | null
           updated_at?: string | null
+          role?: string
+          last_active_at?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -171,6 +202,8 @@ export type Database = {
           latitude?: number | null
           longitude?: number | null
           updated_at?: string | null
+          role?: string
+          last_active_at?: string | null
         }
         Relationships: []
       }
@@ -247,6 +280,39 @@ export type Database = {
           },
         ]
       }
+      page_visits: {
+        Row: {
+          id: string
+          user_id: string | null
+          session_key: string | null
+          path: string
+          user_agent: string | null
+          device_type: string | null
+          location_region: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          session_key?: string | null
+          path: string
+          user_agent?: string | null
+          device_type?: string | null
+          location_region?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          session_key?: string | null
+          path?: string
+          user_agent?: string | null
+          device_type?: string | null
+          location_region?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -276,7 +342,7 @@ export type Tables<
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
